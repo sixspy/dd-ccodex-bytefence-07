@@ -124,7 +124,13 @@ def ingest_chunk(body: IngestIn, user: dict = Depends(user_dep)):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     def _ingest(conn):
-        result = append_chunk(conn, body.session_code, body.stream_id, chunk)
+        result = append_chunk(
+            conn,
+            body.session_code,
+            body.stream_id,
+            chunk,
+            operator=user["display_name"],
+        )
         result["operator"] = user["display_name"]
         return result
 
@@ -139,7 +145,12 @@ def ingest_oneshot(body: PreviewIn, user: dict = Depends(user_dep)):
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     def _one(conn):
-        result = one_shot_ingest(conn, body.session_code, raw)
+        result = one_shot_ingest(
+            conn,
+            body.session_code,
+            raw,
+            operator=user["display_name"],
+        )
         result["operator"] = user["display_name"]
         return result
 

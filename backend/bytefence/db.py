@@ -80,6 +80,33 @@ CREATE TABLE IF NOT EXISTS ingest_rejects (
   byte_len INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS overlap_claims (
+  id INTEGER PRIMARY KEY,
+  session_code TEXT NOT NULL,
+  declaration_id TEXT NOT NULL,
+  region_start INTEGER NOT NULL,
+  region_end INTEGER NOT NULL,
+  region_len INTEGER NOT NULL,
+  interval_fingerprint TEXT NOT NULL,
+  status TEXT NOT NULL,
+  decision TEXT NOT NULL,
+  winner_claim_id INTEGER,
+  winner_declaration_id TEXT,
+  official_record_id INTEGER,
+  record_id TEXT NOT NULL DEFAULT '',
+  title TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT 'cut-block',
+  operator TEXT NOT NULL DEFAULT '',
+  detail TEXT NOT NULL DEFAULT '',
+  hex_body TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_overlap_session ON overlap_claims (session_code, status, id);
+CREATE INDEX IF NOT EXISTS idx_overlap_fp ON overlap_claims (session_code, interval_fingerprint);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_overlap_accepted_span
+  ON overlap_claims (session_code, interval_fingerprint) WHERE status = 'accepted';
+
 CREATE TABLE IF NOT EXISTS memory_stability_log (
   id INTEGER PRIMARY KEY,
   captured_at TEXT NOT NULL,
@@ -109,9 +136,10 @@ def db_path() -> Path:
 def connect() -> sqlite3.Connection:
     path = db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path)
+    conn = sqlite3.connect(path, timeout=15.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 8000")
     return conn
 
 

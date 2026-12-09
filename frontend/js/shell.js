@@ -8,6 +8,7 @@ import { OfficialRegistry } from "./official_registry.js";
 import { IsolateDesk } from "./isolate_desk.js";
 import { StabilityBoard } from "./stability_board.js";
 import { PendingStrip } from "./pending_strip.js";
+import { OverlapDesk } from "./overlap_desk.js";
 
 const { createApp } = window.Vue;
 
@@ -26,6 +27,7 @@ if (!window.Vue) {
       IsolateDesk,
       StabilityBoard,
       PendingStrip,
+      OverlapDesk,
     },
     data() {
       return {
@@ -52,6 +54,7 @@ if (!window.Vue) {
         error: "",
         pendingText: "",
         loading: false,
+        overlapTick: 0,
       };
     },
     computed: {
@@ -172,6 +175,12 @@ if (!window.Vue) {
           });
           this.lastIngest = result;
           this.pendingText = `缓冲 ${result.buffer_len} 字节，正式帧 ${result.frames_ok}`;
+          if (result.overlap_decisions && result.overlap_decisions.length) {
+            const acc = result.overlap_accepted || 0;
+            const rej = result.overlap_rejected || 0;
+            this.pendingText = `区间声明 ${result.overlap_decisions.length} 段：认领 ${acc}、重叠拒写 ${rej}（甲路径零双成）`;
+            this.overlapTick += 1;
+          }
           await this.loadSession(this.sessionCode);
           this.perf = await request("/api/fence/perf/snapshot", { token: this.token });
         } catch (err) {
@@ -207,9 +216,40 @@ if (!window.Vue) {
           },
         });
         this.pendingText = result.ok ? "整包已写入正式册" : `拒写：${result.reason}`;
+        if (result.overlap) {
+          this.overlapTick += 1;
+          this.pendingText = result.ok
+            ? `区间声明先到认领，正式册净增一笔：${result.overlap.detail}`
+            : `区间重叠败方已拒绝：${result.overlap.detail}`;
+        }
         await this.loadSession(this.sessionCode);
+        this.perf = await request("/api/fence/perf/snapshot", { token: this.token });
+      },
+      onOverlapChanged() {
+        this.loadSession(this.sessionCode);
+        request("/api/fence/perf/snapshot", { token: this.token })
+          .then((snap) => {
+            this.perf = snap;
+          })
+          .catch(() => {});
+      },
+      onOverlapVerdict(verdict) {
+        if (verdict && verdict.detail) {
+          this.pendingText = verdict.detail;
+        }
       },
       async fireCut(cut) {
+        if (cut.cut === 7) {
+          // 切口 7 已按甲路径实现：切到样本投喂台并驱动「重叠拒写面」复现 SMP-OVERLAP-07。
+          this.view = "ingest";
+          this.pendingText = "正在复现 SMP-OVERLAP-07：两段同区间声明，甲路径先到认领…";
+          this.overlapTick += 1;
+          await this.$nextTick();
+          if (this.$refs.overlapDesk && typeof this.$refs.overlapDesk.runScenario === "function") {
+            await this.$refs.overlapDesk.runScenario();
+          }
+          return;
+        }
         const path = cut.path;
         const body = buildCutBody(cut.cut, this.sessionCode, this.streamId);
         const needAuth = cut.cut !== 15 || true;
@@ -265,6 +305,14 @@ if (!window.Vue) {
             v-model:streamId="streamId"
             @send-chunk="sendChunk"
             @load-sample="loadSample"
+          />
+          <overlap-desk
+            v-show="view === 'ingest'"
+            ref="overlapDesk"
+            :session-code="sessionCode"
+            :refresh-tick="overlapTick"
+            @changed="onOverlapChanged"
+            @verdict="onOverlapVerdict"
           />
           <decode-preview
             v-show="view === 'preview'"

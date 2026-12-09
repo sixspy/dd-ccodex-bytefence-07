@@ -47,5 +47,12 @@
     "kind": "stress",
     "note": "0x0004 + 0x0005 组合",
     "hex_preview": ""
+  },
+  {
+    "sample_code": "SMP-OVERLAP-07",
+    "title": "区间重叠双声明·bytefence-07",
+    "kind": "overlap",
+    "note": "两段声明同圈区间 [0x0C00,0x0C40)；当班选定甲路径：先到认领净增一笔，败方可见拒绝、零双成；完整 A/B 剧本见 /api/fence/codec/overlap-regions/scenario",
+    "hex_preview": "424630320100080000001a00000c00000000400010534d502d4f5645524c41502d30372d41"
   }
 ]

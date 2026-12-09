@@ -2,6 +2,7 @@
 
 from backend.bytefence.clock import now_text
 from backend.bytefence.codec.frame import decode_container, decode_stream
+from backend.bytefence.codec.overlap_regions import has_region_declaration, submit_overlap
 from backend.bytefence.db import one
 from backend.bytefence.lookup import normalize_stream_id, require_session
 
@@ -75,14 +76,47 @@ def _write_records(conn, session_code: str, parsed, stream_id: str) -> list[int]
     return ids
 
 
-def append_chunk(conn, session_code: str, stream_id: str, chunk: bytes) -> dict:
+def append_chunk(
+    conn,
+    session_code: str,
+    stream_id: str,
+    chunk: bytes,
+    *,
+    operator: str = "值班员",
+) -> dict:
     require_session(conn, session_code)
     stream_id = normalize_stream_id(stream_id)
     merged = _load_buffer(conn, session_code, stream_id) + chunk
     oks, rejects, tail = decode_stream(merged)
     official_ids: list[int] = []
     isolate_ids: list[int] = []
+    overlap_decisions: list[dict] = []
     from backend.bytefence.codec.frame import PARTIAL_REASONS
+
+    # 含 0x0008 区间声明的帧交给切口 7 甲路径引擎：独立连接 + 进程锁跨提交，
+    # 保证重叠声明只落一笔正式；必须在外层事务任何写操作之前完成委托。
+    region_frames = [ok for ok in oks if has_region_declaration(ok.nodes)]
+    normal_oks = [ok for ok in oks if not has_region_declaration(ok.nodes)]
+    for ok in region_frames:
+        verdict = submit_overlap(
+            session_code,
+            bytes(getattr(ok, "raw", b"") or b"").hex(),
+            operator=operator,
+            source="ingest-chunk",
+        )
+        overlap_decisions.append(
+            {
+                "decision": verdict.get("decision"),
+                "accepted": bool(verdict.get("accepted")),
+                "detail": verdict.get("detail"),
+                "claim_id": verdict.get("claim_id"),
+                "official_record_id": verdict.get("official_record_id"),
+                "declaration": verdict.get("declaration"),
+                "winner": verdict.get("winner"),
+            }
+        )
+        if verdict.get("official_record_id"):
+            official_ids.append(int(verdict["official_record_id"]))
 
     for reject in rejects:
         if reject.reason in PARTIAL_REASONS:
@@ -90,9 +124,11 @@ def append_chunk(conn, session_code: str, stream_id: str, chunk: bytes) -> dict:
         _log_reject(conn, session_code, stream_id, reject.reason, reject.byte_len)
         if reject.reason not in ("帧前噪声",):
             isolate_ids.append(_isolate(conn, session_code, reject.reason, chunk))
-    for ok in oks:
+    for ok in normal_oks:
         official_ids.extend(_write_records(conn, session_code, ok, stream_id))
     _save_buffer(conn, session_code, stream_id, tail)
+    overlap_accepted = sum(1 for d in overlap_decisions if d["accepted"])
+    overlap_rejected = sum(1 for d in overlap_decisions if d["decision"] == "overlap_rejected")
     return {
         "session_code": session_code,
         "stream_id": stream_id,
@@ -102,6 +138,9 @@ def append_chunk(conn, session_code: str, stream_id: str, chunk: bytes) -> dict:
         "rejects": [{"reason": r.reason, "byte_len": r.byte_len} for r in rejects],
         "official_ids": official_ids,
         "isolated_ids": isolate_ids,
+        "overlap_decisions": overlap_decisions,
+        "overlap_accepted": overlap_accepted,
+        "overlap_rejected": overlap_rejected,
         "complete": len(tail) == 0 and len(oks) > 0 and not rejects,
     }
 
@@ -113,7 +152,7 @@ def preview_bytes(conn, session_code: str, raw: bytes) -> dict:
     return preview_tree(raw)
 
 
-def one_shot_ingest(conn, session_code: str, raw: bytes) -> dict:
+def one_shot_ingest(conn, session_code: str, raw: bytes, *, operator: str = "值班员") -> dict:
     from backend.bytefence.codec.frame import DecodeReject
 
     require_session(conn, session_code)
@@ -126,6 +165,19 @@ def one_shot_ingest(conn, session_code: str, raw: bytes) -> dict:
             "reason": parsed.reason,
             "isolated_id": draft_id,
             "official_ids": [],
+        }
+    if has_region_declaration(parsed.nodes):
+        verdict = submit_overlap(
+            session_code, raw.hex(), operator=operator, source="ingest-oneshot"
+        )
+        accepted = bool(verdict.get("accepted"))
+        return {
+            "ok": accepted,
+            "reason": None if accepted else verdict.get("detail", "区间重叠声明被拒"),
+            "overlap": verdict,
+            "official_ids": [verdict["official_record_id"]] if verdict.get("official_record_id") else [],
+            "records": parsed.records,
+            "version": parsed.version,
         }
     ids = _write_records(conn, session_code, parsed, "oneshot")
     return {"ok": True, "official_ids": ids, "records": parsed.records, "version": parsed.version}

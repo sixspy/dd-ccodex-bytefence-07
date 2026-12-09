@@ -10,6 +10,10 @@ def test_fifteen_cuts_registered():
 def test_each_cut_pending(authed):
     client, headers = authed
     for mod in MODULES:
+        if mod.CUT_NO == 7:
+            # 切口 7（bytefence-07 / SMP-OVERLAP-07）已按甲路径正式实现，
+            # 契约在 tests/test_overlap_07.py 覆盖，不再属于空桩 pending  sweep。
+            continue
         if mod.CUT_NO == 15:
             response = client.post(mod.PATH, headers=headers, json={})
         elif mod.CUT_NO == 10:

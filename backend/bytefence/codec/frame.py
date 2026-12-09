@@ -18,6 +18,7 @@ TAG_DICT_ENTRY = 0x0004
 TAG_DICT_REF = 0x0005
 TAG_CRC32 = 0x0006
 TAG_PAD = 0x0007
+TAG_REGION = 0x0008
 
 TAG_LABEL = {
     TAG_PAYLOAD: "载荷",
@@ -27,6 +28,7 @@ TAG_LABEL = {
     TAG_DICT_REF: "字典引用",
     TAG_CRC32: "CRC32",
     TAG_PAD: "对齐填充",
+    TAG_REGION: "区间声明",
 }
 
 DEFAULT_MAX_DEPTH = 12
@@ -53,6 +55,7 @@ class DecodeOk:
     records: list[dict[str, Any]]
     raw_len: int
     dict_size: int
+    raw: bytes = b""
 
 
 @dataclass
@@ -237,6 +240,13 @@ def _tree_dict(node: TlvNode) -> dict[str, Any]:
         body["text"] = node.resolved_text[:400]
     if node.crc_ok is not None:
         body["crc_ok"] = node.crc_ok
+    if node.tag == TAG_REGION:
+        try:
+            from backend.bytefence.codec.region import parse_region_value
+
+            body["region"] = parse_region_value(node.value).to_dict()
+        except Exception:
+            body["region"] = None
     if node.children:
         body["children"] = [_tree_dict(c) for c in node.children]
     elif node.tag == TAG_PAYLOAD and node.resolved_text:
@@ -281,6 +291,7 @@ def decode_container(
         records=records,
         raw_len=len(data),
         dict_size=sum(1 for n in nodes if n.tag == TAG_DICT_ENTRY),
+        raw=data,
     )
 
 

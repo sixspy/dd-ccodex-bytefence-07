@@ -427,3 +427,91 @@ button, input, select, textarea {
   background: rgba(17, 25, 22, 0.85);
 }
 .perf-card .big { font-size: 22px; margin: 8px 0; }
+
+/* ===== bytefence-07 区间重叠拒写面 / 齐套灯 ===== */
+.overlap-desk { margin-top: 18px; border-color: #3a4a3f; }
+.ovl-policy-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--wheat);
+  background: rgba(61, 220, 132, 0.07);
+  font-size: 13px;
+}
+.ovl-path-badge {
+  background: var(--wheat);
+  color: #07110c;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.ovl-policy-text { color: var(--straw); flex: 1 1 320px; line-height: 1.6; }
+.ovl-kit-label { color: var(--mist); font-size: 13px; }
+
+.kit-dot {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  margin-right: 8px;
+  vertical-align: -1px;
+  background: #555;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
+}
+.kit-dot.kit-green { background: var(--ok); box-shadow: 0 0 10px rgba(102, 187, 106, 0.8); }
+.kit-dot.kit-amber { background: var(--warn); box-shadow: 0 0 10px rgba(255, 167, 38, 0.8); }
+.kit-dot.kit-red { background: #ef5350; box-shadow: 0 0 12px rgba(239, 83, 80, 0.9); animation: kit-blink 1.1s infinite; }
+@keyframes kit-blink { 50% { opacity: 0.45; } }
+
+.kit-card.kit-card-red { border-color: #7a3530; background: rgba(90, 28, 24, 0.35); }
+.kit-card.kit-card-amber { border-color: #6b5320; background: rgba(90, 66, 16, 0.28); }
+.kit-line { display: flex; align-items: center; }
+.kit-label { font-size: 13px; color: var(--straw); margin: 4px 0; }
+.kit-reasons { font-size: 12px; color: var(--mist); margin: 2px 0; }
+.overlap-guard-card .muted { font-size: 12px; margin: 4px 0 0; }
+
+.ovl-scenario { margin-bottom: 12px; }
+.ovl-scenario-meta p { margin: 4px 0 10px; font-size: 13px; color: var(--cool); }
+.ovl-leg-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.ovl-leg-buttons button { padding: 9px 14px; border: 1px solid var(--line); cursor: pointer; font-size: 13px; }
+.ovl-btn-a { background: rgba(102, 187, 106, 0.18); border-color: var(--ok) !important; color: var(--ok); }
+.ovl-btn-b { background: rgba(255, 167, 38, 0.16); border-color: var(--warn) !important; color: var(--warn); }
+.ovl-leg-buttons button:disabled { opacity: 0.55; cursor: wait; }
+
+.ovl-verdicts { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.ovl-verdict { border: 1px solid var(--line); padding: 10px 12px; background: rgba(0, 0, 0, 0.25); font-size: 13px; }
+.ovl-verdict.is-ok { border-left: 4px solid var(--ok); }
+.ovl-verdict.is-bad { border-left: 4px solid var(--warn); }
+.ovl-verdict-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+.ovl-verdict p { margin: 4px 0; line-height: 1.6; }
+
+.ovl-chip { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; white-space: nowrap; }
+.ovl-chip.ok { background: rgba(102, 187, 106, 0.22); color: var(--ok); }
+.ovl-chip.bad { background: rgba(239, 83, 80, 0.22); color: #ef9a9a; }
+.ovl-chip.warn { background: rgba(255, 167, 38, 0.2); color: var(--warn); }
+
+.ovl-summary { align-items: center; }
+.ovl-summary b { font-size: 16px; margin-left: 4px; }
+.ovl-num-ok { color: var(--ok); }
+.ovl-num-bad { color: #ef9a9a; }
+.ovl-num-warn { color: var(--warn); }
+
+.ovl-stress { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 6px 0 14px; }
+.ovl-stress button { padding: 8px 14px; cursor: pointer; }
+.ovl-stress button:disabled { opacity: 0.6; cursor: wait; }
+.ovl-stress-report { flex: 1 1 320px; border: 1px solid var(--line); padding: 8px 12px; font-size: 13px; background: rgba(0, 0, 0, 0.25); }
+.ovl-stress-report.is-ok { border-left: 4px solid var(--ok); }
+.ovl-stress-report.is-bad { border-left: 4px solid #ef5350; }
+.ovl-stress-report p { margin: 4px 0; line-height: 1.7; }
+
+.ovl-table { font-size: 12.5px; }
+.ovl-table th, .ovl-table td { vertical-align: top; }
+.ingest-overlap { margin-top: 6px; border-top: 1px dashed var(--line); padding-top: 6px; }
+.ovl-line-ok { color: var(--ok); font-size: 12.5px; line-height: 1.6; }
+.ovl-line-bad { color: var(--warn); font-size: 12.5px; line-height: 1.6; }
+.ovl-region-line { display: block; margin-top: 4px; color: var(--cool); font-size: 12.5px; }

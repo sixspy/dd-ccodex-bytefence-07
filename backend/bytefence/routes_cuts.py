@@ -11,7 +11,13 @@ from backend.bytefence.codec.endian_len_trap import trap_endian_len
 from backend.bytefence.codec.inner_deflate_trunc import drop_deflate_trunc
 from backend.bytefence.codec.len_over_buffer import enforce_len_over_buffer
 from backend.bytefence.codec.len_underflow import block_len_underflow
-from backend.bytefence.codec.overlap_regions import block_overlap
+from backend.bytefence.codec.overlap_regions import (
+    canonical_scenario,
+    overlap_board,
+    run_canonical_scenario,
+    run_overlap_stress,
+    submit_overlap,
+)
 from backend.bytefence.codec.pad_lie import block_pad_lie
 from backend.bytefence.codec.trailing_garbage import reject_trailing_garbage
 from backend.bytefence.db import session
@@ -92,9 +98,73 @@ def endian_trap_route(body: SessionHexIn, user: dict = Depends(user_dep)):
     return _finish(trap_endian_len, body.session_code, body.hex_body, operator=user["display_name"])
 
 
+class OverlapIn(SessionHexIn):
+    declaration_id: str | None = None
+    region_start: int | None = None
+    region_len: int | None = None
+
+
+class OverlapScenarioRunIn(BaseModel):
+    session_code: str = "DEC-2508A"
+
+
+class OverlapStressIn(BaseModel):
+    session_code: str = "DEC-2508B"
+    intervals: int = 12
+    contenders: int = 8
+
+
 @router.post("/codec/overlap-regions/block")
-def overlap_route(body: SessionHexIn, user: dict = Depends(user_dep)):
-    return _finish(block_overlap, body.session_code, body.hex_body, operator=user["display_name"])
+def overlap_route(body: OverlapIn, user: dict = Depends(user_dep)):
+    fields = None
+    if body.region_start is not None or body.region_len is not None:
+        fields = {
+            "declaration_id": body.declaration_id,
+            "region_start": body.region_start or 0,
+            "region_len": body.region_len or 0,
+        }
+    try:
+        return submit_overlap(
+            body.session_code,
+            body.hex_body,
+            operator=user["display_name"],
+            source="cut-block",
+            fields=fields,
+        )
+    except Missing as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/codec/overlap-regions/scenario")
+def overlap_scenario_route(_user: dict = Depends(user_dep)):
+    return canonical_scenario()
+
+
+@router.get("/codec/overlap-regions/board")
+def overlap_board_route(session_code: str | None = None, _user: dict = Depends(user_dep)):
+    with session() as conn:
+        return overlap_board(conn, session_code)
+
+
+@router.post("/codec/overlap-regions/scenario/run")
+def overlap_scenario_run_route(body: OverlapScenarioRunIn, user: dict = Depends(user_dep)):
+    try:
+        return run_canonical_scenario(body.session_code, operator=user["display_name"])
+    except Missing as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/codec/overlap-regions/stress")
+def overlap_stress_route(body: OverlapStressIn, user: dict = Depends(user_dep)):
+    try:
+        return run_overlap_stress(
+            body.session_code,
+            intervals=max(1, min(64, body.intervals)),
+            contenders=max(2, min(32, body.contenders)),
+            operator=user["display_name"],
+        )
+    except Missing as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.post("/codec/trailing-garbage/reject")

@@ -2,6 +2,7 @@
 
 from backend.bytefence.calc import decode_budget_flags, heap_estimate_kb, stability_score
 from backend.bytefence.clock import now_text
+from backend.bytefence.codec.overlap_regions import overlap_health
 from backend.bytefence.db import one
 from backend.bytefence.perf.timing import estimate_payload_bytes, waterfall_score
 
@@ -106,6 +107,11 @@ def latest_snapshot(conn) -> dict:
         "peak_heap_kb": 12288,
         "ttfb_ms": 340,
     }
+    # 齐套指示面必须把「区间重叠禁双写」纳入灯态：双成=红、拦截冲突=琥珀、干净=绿。
+    guard = overlap_health(conn)
+    snap["overlap_guard"] = guard["summary"]
+    snap["kit"] = guard["kit"]
+    snap["kit_state"] = guard["kit"]["state"]
     return snap
 
 

@@ -35,6 +35,9 @@ export const DecodePreview = {
           <ul class="tree-list">
             <li v-for="(node, idx) in preview.tree || []" :key="idx">
               <span class="num">{{ node.label }}</span> len={{ node.len }}
+              <span v-if="node.region" class="num ovl-region-line">
+                区间 [{{ node.region.start_hex }}, {{ node.region.end_hex }}) · 声明 {{ node.region.declaration_id }} · 指纹 {{ node.region.fingerprint }}
+              </span>
               <pre v-if="node.json" class="json-block">{{ JSON.stringify(node.json, null, 2) }}</pre>
             </li>
           </ul>

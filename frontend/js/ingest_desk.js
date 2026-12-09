@@ -68,6 +68,12 @@ export const IngestDesk = {
             <p>追加 {{ lastIngest.appended }} 字节，正式帧 {{ lastIngest.frames_ok }}</p>
             <p v-if="lastIngest.rejects && lastIngest.rejects.length">拒收 {{ lastIngest.rejects.length }} 段</p>
             <p>缓冲 {{ lastIngest.buffer_len }} 字节</p>
+            <div v-if="lastIngest.overlap_decisions && lastIngest.overlap_decisions.length" class="ingest-overlap">
+              <p v-for="(d, i) in lastIngest.overlap_decisions" :key="i"
+                 :class="d.accepted ? 'ovl-line-ok' : 'ovl-line-bad'">
+                区间声明：{{ d.accepted ? "先到认领，正式册 +1" : "重叠败方已拒绝" }} · {{ d.detail }}
+              </p>
+            </div>
           </div>
         </div>
       </div>

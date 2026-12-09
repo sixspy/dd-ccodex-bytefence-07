@@ -1,0 +1,38 @@
+=== bytefence-07 / SMP-OVERLAP-07 终端探测 @ http://127.0.0.1:14711 ===
+[PASS] health 200 — {"ok":true,"service":"畸形字节流对抗编解码台"}
+[PASS] 页面壳 index.html 可访问且含标题
+[PASS] 静态资产 /css/fence.css — status=200
+[PASS] 静态资产 /js/shell.js — status=200
+[PASS] 静态资产 /js/overlap_desk.js — status=200
+[PASS] 静态资产 /js/stability_board.js — status=200
+[PASS] 静态资产 /js/ingest_desk.js — status=200
+[PASS] 静态资产 /vendor/vue.global.prod.js — status=200
+[PASS] 未登录访问受保护接口返回 401 — status=401
+[PASS] 登录 fence01 — {"token":"12a1b74d8dec3bbc4ef92343f961c5e1","username":"fence01","display_name":"甲台值班员","role_name":"解码值班","bench_lane":"A"}
+[PASS] 样本目录含 SMP-OVERLAP-07 — {"sample_code": "SMP-OVERLAP-07", "title": "区间重叠双声明·bytefence-07", "kind": "overlap", "note": "两段声明同圈区间 [0x0C00,0x0C40)；当班选定甲路径：先到认领净增一笔，败方可见拒绝、零双成；完整 A/B 剧本见 /api/fence/codec/over
+[PASS] 收工页面接口·正式记录册数据 — status=200
+[PASS] 收工页面接口·样本投喂台目录 — status=200
+[PASS] 收工页面接口·隔离草稿台数据 — status=200
+[PASS] 收工页面接口·内存与稳定看板快照 — status=200
+[PASS] 隔离草稿台有种子/拒写痕迹 — 1 条
+[PASS] 解码预览识别 0x0008 区间声明 — {"ok": true, "version": 1, "tlv_count": 2, "records": [{"record_id": "SMP-OVERLAP-07-A", "title": "SMP-OVERLAP-07 声明甲·先到认领", "body": "两段声明同圈区间 [0x0C00,0x0C40)；甲路径先到认领，正式区仅净增本笔", "scenario": "SMP-OVERL
+  · 正式区基线：会话 DEC-2508A 现有 1 条记录 ['REC-SEED-01']
+[PASS] 剧本声明固定区间 [0x0C00,0x0C40)
+[PASS] 结局单选路径甲
+[PASS] 甲声明（先到）200 且认领成功 — 声明 SMP-OVERLAP-07-A 认领区间 [3072（0xC00）, 3136（0xC40）) 成功：正式记录册净增 1 笔（SMP-OVERLAP-07-A / official#3）
+[PASS] 乙声明（同区间后到）200 且可见拒绝 — 声明 SMP-OVERLAP-07-B 的区间 [3072（0xC00）, 3136（0xC40）) 与先到声明 SMP-OVERLAP-07-A（claim#1）重叠；按甲路径当场拒写，本笔不进正式记录册，拒绝痕迹已落重叠拒写面
+[PASS] 正式记录册相对基线恰好净增 1 笔 — baseline=1 after=2
+[PASS] 正式册有甲无乙（无双胞胎脏记录） — 新增=['SMP-OVERLAP-07-A']
+[PASS] 重叠拒写面看板：accepted=1/rejected>=1/双成=0 — {"total": 2, "accepted": 1, "rejected": 1, "invalid": 0, "overlap_conflicts": 1, "double_write_violations": 0, "guard_ok": true}
+[PASS] 看板留痕甲乙状态 — {"SMP-OVERLAP-07-B": "rejected", "SMP-OVERLAP-07-A": "accepted"}
+[PASS] 齐套指示面不假绿：冲突后琥珀/红且双成违规为 0 — kit=amber label=重叠已拦截·败方拒绝留痕
+[PASS] 单区间 32 路同时对打：恰好 1 胜 31 拒、无超时/崩溃 — winners=1 losers=31 errors=0 wall=1462ms
+[PASS] 持续并发 3 轮 × 12 区间 × 8 路（288 投）全部每区间一胜
+[PASS] 服务端压测端点 16×8 报告 ok — {"total_submissions": 128, "accepted_total": 16, "rejected_total": 112, "error_count": 0, "bad_intervals": [], "elapsed_ms": 5050.9}
+[PASS] 压测后正式册/看板零双成违规 — {"total": 450, "accepted": 54, "rejected": 396, "invalid": 0, "overlap_conflicts": 396, "double_write_violations": 0, "guard_ok": true}
+[PASS] 压测后齐套灯未亮红（无脏账） — kit_state=amber
+  · 压测合计 HTTP 投递 448 次，请求错误 0；延迟 p95=692ms max=1433ms（超时阈值 30.0s）
+[PASS] 全程无超时/崩溃（错误计数为 0）
+
+=== 探测汇总：32/32 项通过 ===
+BYTEFENCE-07 VERIFY: PASS（三面达标 + 并发零双成）
